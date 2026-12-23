@@ -7,7 +7,7 @@
 | 术语 | 在本项目里的唯一含义 | 常见混淆与防错提示 |
 | --- | --- | --- |
 | **内部试样（`internal`）** | 仅供作者与助手审稿排查的中间视频，画面上标出全部出处、性质角标和待确认项 | **不可对外发布**；不能因为技术检查通过就当成正式版 |
-| **正式可交付（`formal`）** | 已过观点保真检查、录音匹配检查、双语字幕检查和技术解码检查的成片 | **制作验收通过 ≠ 已授权发布**；发布必须有作者当次明确授权 |
+| **正式可交付（`formal`）** | 已过观点保真检查、录音匹配检查、字幕检查（采用双语字幕时含双语字幕检查）和技术解码检查的成片 | **制作验收通过 ≠ 已授权发布**；发布必须有作者当次明确授权 |
 | **已授权发布（`published`）** | 作者看过成片并明确同意对外发布的版本 | 未拿到授权前，无论文件名怎么写都不算可发布版本 |
 | **文稿（`script`）** | 给人阅读与审稿用的完整文章（如 `work/script-v1.md`） | 不可直接喂给配音模型；配音前须拆成逐句台本 `lines.json` |
 | **字幕文本（`text`）** | 展示在视频屏幕上的中文原句（如「12 月 8 号」「55%」） | 与 `tts` 分开存；改了 `text` 时必须核对 `tts` 是否也需同步改 |
@@ -26,7 +26,7 @@
 | `AGENTS.md` | 项目目标、原则、硬边界与完成标准 | 是 |
 | `README.md` | 项目入口、7 步工作循环、五模块架构与分工 | 是 |
 | `QUALITY.md` | 成片验收六维度、「三个问题」与停手线 | 是 |
-| `RESOURCES.md` | 工具、存储分工、账号边界与已排除方向 | 是 |
+| `RESOURCES.md` | 工具、存储分工与账号边界 | 是 |
 | `guides/writing.md` | 写稿 7 条核查表与去 AI 味做法 | 是 |
 | `guides/visuals.md` | 画面表达、停顿、字幕、纯干声默认与审看方法 | 是 |
 | `guides/data-dictionary.md` | 本页：术语、目录、JSON 字段与脚本接口定义 | 是 |
@@ -56,7 +56,7 @@
 | `tts` | `string` | 是 | 配音模型朗读稿（数字转中文、规避易混词）；与 `take_manifest.json` 绑定校验 |
 | `kind` | `enum` | 是 | `原文` \| `亲历` \| `推断` \| `判断` \| `疑问` \| `衔接` |
 | `by` | `enum` | 是 | `原文作者` \| `作者` \| `AI`；`原文` 只能归 `原文作者`，`亲历` 只能归 `作者` |
-| `src` | `string \| null` | 是 | `原文 / 亲历 / 推断 / 疑问` 必填，形如 `"001-A"`，须在 `RECORD.md` 来源表中存在且归属栏以 `【kind】` 开头 |
+| `src` | `string \| null` | 是 | `原文 / 亲历 / 推断 / 疑问` 必填，形如 `"001-A"`，须在 `RECORD.md` 来源表中存在且归属栏以 `【kind】` 开头；`判断 / 衔接` 可填 `null`（或按需填引用编号） |
 | `status` | `enum` | 是 | `已核对` \| `待作者确认` \| `作者已确认` \| `—` |
 | `confirmed` | `object` | 条件必填 | 当 `status` 为 `作者已确认` 时必填：`{"date": "YYYY-MM-DD", "where": "在哪、以什么方式说的", "said": "作者原话或要点", "text": "确认时的 text 全文"}`；改句后 `confirmed.text` 不一致即失效 |
 | `note` | `string` | 是 | 审校备注（无备注写 `""`） |
@@ -64,7 +64,7 @@
 ### 3.2 `projects/<id>/work/dub/choice.json`（现用音频映射）
 
 - 结构：`{ "<sentence_id>": "<wav_path>" }`
-- 含义：指定每个句子编号当前采用的 24 kHz 单声道 16-bit PCM 录音文件。
+- 含义：指定每个句子编号当前采用的 24 kHz 单声道 16-bit PCM 录音文件，通常由单片脚本 `checks.record_take` 维护。
 
 ### 3.3 `projects/<id>/work/dub/take_manifest.json`（录音版本绑定清单）
 
@@ -85,7 +85,8 @@
 
 ### 3.6 `projects/<id>/work/dub/runs/<timestamp>/`（配音运行记录）
 
-- `job.json`：`[{ "id": "001", "tts": "..." }]` — 本次送往 Colab 生成的句子清单。
+- 本机 `runs/<timestamp>/job.json`：`[{ "id": "001", "tts": "..." }]` — 本次待配音的句子清单（也是 `voice-profile/dub_pick.py` 直接读取的输入格式）。
+- 云端上传包内 `job.json`：`{ "ref_text": "...", "seeds": [1000, 2000, 3000], "lines": [{ "id": "001", "tts": "..." }] }` — 由 `studio.py dub` 自动打包上传给 `voice-profile/dub_colab.py` 使用（两者同名但层级不同，注意区分）。
 - `pick.json`：`{ "<sentence_id>": { "tts": "...", "best": "<wav_path>|null", "rows": [{ "file": "...", "tail": 0.12, "cer": 0.0, "asr": "..." }] } }`
   - `tail`：句尾连续静音时长（秒，判定阈值：低于峰值 `-40 dB`）；`< 0.04` 秒视为句尾截断被剔除。
   - `cer`：本机转写与 `tts` 归一化后的字符错误率（0.0 表示全对）。
@@ -93,7 +94,7 @@
 
 ## 4. `studio.py` 与单片工程接口
 
-`studio.py <action> <project_id> [args...]` 是全局调度入口，具体渲染和检查逻辑委托给 `projects/<project_id>/work/render/` 下的模块：
+`studio.py <action> <project_id> [args...]` 是全局调度入口，具体渲染和检查逻辑委托给 `projects/<project_id>/work/render/` 下的模块。**注意**：本开源模板不包含具体作品的渲染与检查实现（`build.py`、`checks.py`、`bilingual.py`、`media_check.py`），可开箱独立运行的是 `voice-profile/dub_pick.py` 与单元测试；接入整片流程时请按下列接口自备单片脚本：
 
 | 命令 | 作用 | 调用的单片模块 |
 | --- | --- | --- |

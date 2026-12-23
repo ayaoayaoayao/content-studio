@@ -5,7 +5,8 @@ import json, os, torch, soundfile as sf
 from qwen_tts import Qwen3TTSModel
 
 D = "/content/rd"
-job = json.load(open(f"{D}/job.json", encoding="utf-8"))
+with open(f"{D}/job.json", encoding="utf-8") as f:
+    job = json.load(f)
 os.makedirs(f"{D}/raw", exist_ok=True)
 m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-Base", device_map="cuda:0",
                                   dtype=torch.bfloat16, attn_implementation="sdpa")

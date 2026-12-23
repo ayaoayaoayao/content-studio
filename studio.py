@@ -89,8 +89,10 @@ def dub(work, ids, seeds):
         subprocess.run(['tar', '-czf', str(tmp / 'up.tgz'), '-C', str(up), '.'], check=True)
         print('开机前', balance(), flush=True)
         name = f'dub-{stamp}'
+        started = False
         try:
             colab('new', '-s', name, '--gpu', 'L4')
+            started = True
             colab('upload', '-s', name, str(tmp / 'up.tgz'), '/content/up.tgz')
             colab('exec', '-s', name, '-f', str(tmp / 'start.py'))
             for _ in range(180):   # 最多等 90 分钟
@@ -103,11 +105,12 @@ def dub(work, ids, seeds):
                 raise OSError('90 分钟内没有生成完')
             colab('download', '-s', name, '/content/rd_out.tgz', str(out / 'rd_out.tgz'))
         finally:
-            try:
-                colab('stop', '-s', name)
-                print('已关机；关机后', balance(), flush=True)
-            except OSError as e:
-                print(f'关机没成功，马上用 colab sessions 查 {name} 并手动关：{e}', flush=True)
+            if started:
+                try:
+                    colab('stop', '-s', name)
+                    print('已关机；关机后', balance(), flush=True)
+                except OSError as e:
+                    print(f'关机没成功，马上用 colab sessions 查 {name} 并手动关：{e}', flush=True)
     subprocess.run(['tar', '-xzf', str(out / 'rd_out.tgz'), '-C', str(out)], check=True)
     if 'GEN 0' not in (out / 'status').read_text():
         raise OSError(f'Colab 生成出错，见 {out / "gen.log"}')
@@ -133,7 +136,7 @@ def dub(work, ids, seeds):
         if best['cer'] > 0:
             print(f'  第 {i} 句识别与稿子有出入，出片前核对：稿「{p["tts"]}」｜识别「{best["asr"]}」')
     if failed:
-        print(f'这些句子没登记（每版都被截断或登记出错，原因见上）。截断的换种子重配：studio.py dub {work.parent.name} {" ".join(failed)} '
+        print(f'这些句子没登记（每版都被截断或登记出错，原因见上）。截断的换种子重配：python3 studio.py dub {work.parent.name} {" ".join(failed)} '
               f'--seeds 4000,5000,6000')
     print(f'记录在 {out}')
     return int(bool(failed))
@@ -148,7 +151,7 @@ def files_changed(work):
 
 
 def run(args):
-    if not args.project.isdecimal():
+    if not (args.project.isascii() and args.project.isdigit()):
         raise SystemExit('作品编号必须为数字')
     work = ROOT / 'projects' / args.project / 'work'
     render = work / 'render'

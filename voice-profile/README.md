@@ -10,8 +10,8 @@
 
 ## 脚本说明
 
-- **`dub_colab.py`**：在云端 GPU（如 Colab L4）上运行 `Qwen3-TTS 1.7B`，按 `job.json` 和多组随机种子逐句生成候选配音，躲开偶发的句尾截断。
-- **`dub_pick.py`**：在本机剔除句尾静音不足 `0.04` 秒（低于峰值 `-40 dB`）的截断版本，再用 `mlx-whisper` 转写比对错字率，挑出最佳版本。单独运行方式：
+- **`dub_colab.py`**：在云端 GPU（如 Colab L4）上运行 `Qwen3-TTS 1.7B`，读取上传包内的 `job.json`（对象格式：`{"ref_text", "seeds", "lines": [{"id", "tts"}]}`）逐句生成多版候选配音，躲开偶发的句尾截断。
+- **`dub_pick.py`**：在本机读取数组格式 `job.json`（`[{"id", "tts"}]`），剔除句尾静音不足 `0.04` 秒（低于峰值 `-40 dB`）的截断版本，再用 `mlx-whisper` 转写比对错字率，挑出最佳版本。单独运行方式：
   ```bash
   uv run -q --python 3.11 --with mlx-whisper --with zhconv --with cn2an --with jiwer --with soundfile \
     --with numpy python voice-profile/dub_pick.py job.json raw_dir pick.json

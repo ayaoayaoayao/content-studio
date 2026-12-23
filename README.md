@@ -4,7 +4,7 @@
 
 ## 从哪里开始
 
-- **新建作品**：复制 `projects/_template/` 为 `projects/001/`（编号递增，不随选题或标题变化），填写[任务页模板](projects/_template/BRIEF.md)和[制作记录模板](projects/_template/RECORD.md)。
+- **新建作品**：复制 `projects/_template/` 为 `projects/001/`（编号递增，不随选题或标题变化），填写[任务页模板](projects/_template/BRIEF.md)和[制作记录模板](projects/_template/RECORD.md)。本模板不含单片渲染实现（`projects/<id>/work/render/`）；`voice-profile/dub_pick.py` 与单元测试可独立运行，整片渲染请按[数据字典](guides/data-dictionary.md#4-studiopy-与单片工程接口)接入自备脚本。
 - **继续制作**：先读当前作品的任务页和制作记录。新作品开始前先看上一条的复盘。
 
 | 遇到的问题 | 去哪里 |
